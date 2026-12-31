@@ -251,7 +251,7 @@ const kept = keeper({
   key: 'defter',
   extension: '.defter',
   accept: '.defter,.sql,.csv,.tsv',
-  suggest: 'defter',
+  suggest: document.documentElement.lang === 'en' ? 'notebook' : 'defter',
   current: () => ({ file: toBase64(file), sql: editor.value }),
   work: ({ file: bytes }) => bytes,
   open,
