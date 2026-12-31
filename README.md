@@ -1,11 +1,11 @@
 # defter
 
-[![test](https://github.com/osmantugraseker35-lab/defter/actions/workflows/ci.yml/badge.svg)](https://github.com/osmantugraseker35-lab/defter/actions/workflows/ci.yml)
+[![test](https://github.com/osmantugraseker35-lab/pure-python-sql/actions/workflows/ci.yml/badge.svg)](https://github.com/osmantugraseker35-lab/pure-python-sql/actions/workflows/ci.yml)
 
 Tek dosyada çalışan küçük bir SQL veritabanı. Python'la sıfırdan yazıldı: dosya biçimi, B+ ağacı,
 işlem günlüğü, SQL ayrıştırıcı ve sorgu planlayıcı bu depoda. Başka bir pakete ihtiyacı yok.
 
-**[Tarayıcıda dene](https://osmantugraseker35-lab.github.io/defter/)**: kurmadan tablo açar, Excel'den CSV yükler, SQL ile
+**[Tarayıcıda dene](https://osmantugraseker35-lab.github.io/pure-python-sql/)**: kurmadan tablo açar, Excel'den CSV yükler, SQL ile
 sorarsın. Komut yazmayı bilmeyen için hazır düğmeler var. Veritabanın tarayıcıda saklanır, dosya olarak da inip açılır.
 
 ![Örnek kitaplıkta geri gelmeyen kitaplar sorulmuş](docs/sayfa.png)
@@ -19,7 +19,7 @@ cuts at every disk write.*
 
 ## İndir
 
-Windows için [defter.exe](https://github.com/osmantugraseker35-lab/defter/releases/latest/download/defter.exe): indirip çift tıkla, kurulum istemez, internetsiz çalışır. Dosya imzalı olmadığı için Windows ilk açılışta uyarır; "Ek bilgi", sonra "Yine de çalıştır" de. Microsoft Edge WebView2 gerekir, Windows 11'de hazır gelir. Program her açılışta yeni sürüm var mı diye GitHub'a bakar ve kendini günceller.
+Windows için [pure-python-sql.exe](https://github.com/osmantugraseker35-lab/pure-python-sql/releases/latest/download/pure-python-sql.exe): indirip çift tıkla, kurulum istemez, internetsiz çalışır. Dosya imzalı olmadığı için Windows ilk açılışta uyarır; "Ek bilgi", sonra "Yine de çalıştır" de. Microsoft Edge WebView2 gerekir, Windows 11'de hazır gelir. Program her açılışta yeni sürüm var mı diye GitHub'a bakar ve kendini günceller.
 
 ## VS Code ve Visual Studio
 
