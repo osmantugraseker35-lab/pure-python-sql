@@ -1,3 +1,17 @@
+# Pure Python SQL
+
+A small single-file SQL database written from scratch in Python with no dependencies: paged B+tree storage, write-ahead log and a cost-based planner, tested against real SQLite. The page runs it in the browser.
+
+**[Try it in the browser](https://osmantugraseker35-lab.github.io/pure-python-sql/)** · [Türkçe](#defter)
+
+Windows: [download pure-python-sql.exe](https://github.com/osmantugraseker35-lab/pure-python-sql/releases/latest/download/pure-python-sql.exe). No installer, works offline, needs WebView2 (included in Windows 11). The file is unsigned, so Windows warns on first run. It checks GitHub for a new version at startup and updates itself.
+
+If you have an older `defter.exe`, download `pure-python-sql.exe` once by hand: the old file cannot update itself. Your saved work is kept.
+
+The interface opens in English; the button next to the theme button switches to Turkish. The library and command line report errors in Turkish; the page translates them.
+
+---
+
 # defter
 
 [![test](https://github.com/osmantugraseker35-lab/pure-python-sql/actions/workflows/ci.yml/badge.svg)](https://github.com/osmantugraseker35-lab/pure-python-sql/actions/workflows/ci.yml)
@@ -13,13 +27,11 @@ sorarsın. Komut yazmayı bilmeyen için hazır düğmeler var. Veritabanın tar
 Amaç SQLite'ın yerini almak değil, bir veritabanının içinde ne döndüğünü okunabilir kodla göstermek.
 Yine de sonuçlarının doğruluğu gerçek SQLite'a karşı sınanıyor ve elektrik kesintisine dayanıyor.
 
-*A small single-file SQL database written from scratch in Python with no dependencies, also runs in the browser: paged B+tree storage,
-write-ahead log, cost-based planner. Tested against real SQLite with random queries and against simulated power
-cuts at every disk write.*
-
 ## İndir
 
 Windows için [pure-python-sql.exe](https://github.com/osmantugraseker35-lab/pure-python-sql/releases/latest/download/pure-python-sql.exe): indirip çift tıkla, kurulum istemez, internetsiz çalışır. Dosya imzalı olmadığı için Windows ilk açılışta uyarır; "Ek bilgi", sonra "Yine de çalıştır" de. Microsoft Edge WebView2 gerekir, Windows 11'de hazır gelir. Program her açılışta yeni sürüm var mı diye GitHub'a bakar ve kendini günceller.
+
+Eski `defter.exe` sende duruyorsa `pure-python-sql.exe` dosyasını bir kez elle indir; eskisi kendini güncelleyemez. Kayıtların durur.
 
 ## VS Code ve Visual Studio
 

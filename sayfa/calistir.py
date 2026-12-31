@@ -7,6 +7,8 @@ import re
 import time
 from itertools import islice
 
+from ingilizce import translate
+
 from defter import Database, DefterError, Result, SqlError
 from defter.files import Memory
 from defter.parser import parse
@@ -156,6 +158,11 @@ def shown(result: Result) -> dict:
 
 
 desk = Desk()
+english = False
+
+
+def said(text: str) -> str:
+    return translate(text) if english else text
 
 
 def read(data) -> Desk:
@@ -170,7 +177,10 @@ def read(data) -> Desk:
 
 
 def order(kind: str, first=None, second=None) -> str:
-    global desk
+    global desk, english
+    if kind == "lang":
+        english = first == "en"
+        return "{}"
     answer: dict = {}
     try:
         if kind == "open":
@@ -179,6 +189,8 @@ def order(kind: str, first=None, second=None) -> str:
             read(first)
         elif kind == "run":
             answer = desk.run(first)
+            if answer["error"]:
+                answer["error"]["text"] = said(answer["error"]["text"])
         elif kind == "csv":
             answer = desk.add_csv(first, second)
         elif kind == "csv-out":
@@ -186,7 +198,7 @@ def order(kind: str, first=None, second=None) -> str:
         elif kind == "dump":
             answer = {"text": desk.dump()}
     except DefterError as error:
-        answer = {"failed": str(error)}
+        answer = {"failed": said(str(error))}
     if kind in ("open", "run", "csv"):
         answer |= {"tables": desk.tables(), "busy": desk.db.in_transaction}
     return json.dumps(answer)
