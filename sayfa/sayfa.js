@@ -93,7 +93,7 @@ function drawTables() {
       return item;
     }),
   );
-  if (tables.length === 0) find('tablolar').append(make('li', { textContent: 'Henüz tablo yok. CSV aç ya da “Yeni tablo”ya bas.' }));
+  if (tables.length === 0) find('tablolar').append(make('li', { textContent: (document.documentElement.lang === "en" ? "No tables yet. Open a CSV or select New table." : 'Henüz tablo yok. CSV aç ya da “Yeni tablo”ya bas.') }));
   find('ornekler').hidden = !['yazar', 'kitap', 'odunc'].every((name) => tables.some((table) => table.name === name));
   drawReady();
 }
@@ -107,7 +107,7 @@ async function show(table) {
 /** Seçili tabloya göre doldurulan komutlar. */
 function drawReady() {
   const table = tables.find(({ name }) => name === chosen);
-  const ready = [['Yeni tablo', 'CREATE TABLE ogrenci (\n  id INTEGER PRIMARY KEY,\n  ad TEXT NOT NULL,\n  puan REAL\n);']];
+  const ready = [[(document.documentElement.lang === "en" ? "New table" : 'Yeni tablo'), 'CREATE TABLE ogrenci (\n  id INTEGER PRIMARY KEY,\n  ad TEXT NOT NULL,\n  puan REAL\n);']];
   if (table) {
     const sample = ({ type }) => (type === 'TEXT' ? "'yazı'" : '0');
     const key = table.columns.find((column) => column.key) ?? table.columns[0];
@@ -117,8 +117,8 @@ function drawReady() {
       ['Listele', `SELECT * FROM ${table.sql}\nORDER BY ${field.sql}\nLIMIT 20;`],
       ['Ara', field.type === 'TEXT' ? `SELECT * FROM ${table.sql}\nWHERE ${field.sql} LIKE '%a%';` : `SELECT * FROM ${table.sql}\nWHERE ${field.sql} > 0;`],
       ['Say', `SELECT ${field.sql}, COUNT(*) AS kac_tane\nFROM ${table.sql}\nGROUP BY ${field.sql}\nORDER BY kac_tane DESC;`],
-      ['Satır ekle', `INSERT INTO ${table.sql} (${(rest.length ? rest : [key]).map(({ sql }) => sql).join(', ')})\nVALUES (${(rest.length ? rest : [key]).map(sample).join(', ')});`],
-      ['Değiştir', `UPDATE ${table.sql}\nSET ${field.sql} = ${sample(field)}\nWHERE ${key.sql} = ${key.type === 'TEXT' ? "'yazı'" : '1'};`],
+      [(document.documentElement.lang === "en" ? "Add row" : 'Satır ekle'), `INSERT INTO ${table.sql} (${(rest.length ? rest : [key]).map(({ sql }) => sql).join(', ')})\nVALUES (${(rest.length ? rest : [key]).map(sample).join(', ')});`],
+      [(document.documentElement.lang === "en" ? "Edit" : 'Değiştir'), `UPDATE ${table.sql}\nSET ${field.sql} = ${sample(field)}\nWHERE ${key.sql} = ${key.type === 'TEXT' ? "'yazı'" : '1'};`],
       ['Sil', `DELETE FROM ${table.sql}\nWHERE ${key.sql} = ${key.type === 'TEXT' ? "'yazı'" : '1'};`],
     );
   }
@@ -149,17 +149,17 @@ function drawResult({ columns, rows, total, numeric, changed, plan }, caption) {
     make('tr', {}, make('th', { scope: 'row', textContent: at + 1 }), ...row.map((value, n) => make('td', { textContent: value ?? 'boş', className: value === null ? 'bos' : numeric[n] ? 'sayi' : '' }))),
   );
   const table = make('table', {}, make('thead', {}, head), make('tbody', {}, ...body));
-  const text = total === 0 ? 'Uyan satır yok.' : `${number(total)} satır${total > rows.length ? `, ilk ${number(rows.length)} tanesi` : ''}`;
+  const text = total === 0 ? (document.documentElement.lang === "en" ? "No matching rows." : 'Uyan satır yok.') : `${number(total)} satır${total > rows.length ? `, ilk ${number(rows.length)} tanesi` : ''}`;
   const box = make('div', { className: 'tablo', tabIndex: 0 }, table);
   box.setAttribute('role', 'region');
-  box.setAttribute('aria-label', caption ?? 'Sonuç');
+  box.setAttribute('aria-label', caption ?? (document.documentElement.lang === "en" ? "Result" : 'Sonuç'));
   return make('div', {}, make('p', { textContent: caption ? `${caption}: ${text}` : text }), total > 0 ? box : '');
 }
 
 async function run(sql, caption) {
   problem.textContent = '';
   if (!sql.trim()) {
-    problem.textContent = 'Önce bir komut yaz ya da yukarıdan birini seç.';
+    problem.textContent = (document.documentElement.lang === "en" ? "Enter a command or select one above." : 'Önce bir komut yaz ya da yukarıdan birini seç.');
     return;
   }
   const { results: found, error, ms } = await change('run', sql);

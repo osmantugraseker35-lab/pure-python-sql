@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>defter: tarayıcıda SQL veritabanı</title>
+    <title>Pure Python SQL</title>
     <meta name="description" content="Tarayıcıda çalışan küçük bir SQL veritabanı. Tablo aç, CSV yükle, SQL ile sor." />
     <link rel="canonical" href="https://osmantugraseker35-lab.github.io/defter/" />
     <meta property="og:type" content="website" />
@@ -96,5 +96,74 @@
         <section id="sonuc" aria-live="polite"></section>
       </div>
     </main>
-  </body>
+  <script>
+(() => {
+    const key = 'pure-python-sql:language';
+    const url = new URL(location.href);
+    const requested = url.searchParams.get('lang');
+    let saved;
+    try { saved = localStorage.getItem(key); } catch {}
+    const lang = (requested === 'en' || requested === 'tr' ? requested : saved) === 'tr' ? 'tr' : 'en';
+    document.documentElement.lang = lang;
+    const labels = {
+  "defter: tarayıcıda SQL veritabanı": "Pure Python SQL",
+  "defter": "Pure Python SQL",
+  "Tablolarını burada tut, istediğini SQL ile sor. Her şey bu sekmede çalışır, yazdıkların bilgisayarından çıkmaz.": "Create tables and query them with SQL. Your data stays in this tab.",
+  "Kaynak kodu": "Source code",
+  "VS Code ve Visual Studio’da kullan": "Use with VS Code and Visual Studio",
+  "Bir .sql dosyası aç. Her çalıştırmada boş bir veritabanı kurulur. Sonuçlar terminale yazılır. Node.js 24+ ve Python 3.12+ gerekir.": "Open a .sql file. Each run starts with an empty database and prints results in the terminal. Requires Node.js 24+ and Python 3.12+.",
+  "VS Code’da sağ tıkla ve “Defter: SQL dosyasını bellekte çalıştır” komutunu seç. Visual Studio’da Araçlar → Harici Araçlar menüsüne Defter komutunu ekle.": "Right-click in VS Code and select “Defter: SQL dosyasını bellekte çalıştır”. In Visual Studio, add Defter under Tools → External Tools.",
+  "Kurulum": "Installation",
+  "Yeni defter": "New database",
+  "CSV'den tablo yap": "Import CSV",
+  "SQL olarak indir": "Download SQL",
+  "Tablolar": "Tables",
+  "Veritabanı tarayıcıda çalıştığı için JavaScript gerekiyor.": "Enable JavaScript to run the database in your browser.",
+  "Hazırlanıyor. İlk açılışta 5 MB kadar iner.": "Preparing the database. The first download is about 5 MB.",
+  "Sor": "Query",
+  "Çalıştır": "Run",
+  "Nasıl arar?": "Explain query plan",
+  "Durdur": "Stop",
+  "Örnek sorular": "Sample queries",
+  "Hangi kitaplar geri gelmedi?": "Which books are overdue for return?",
+  "En çok ne okunuyor?": "Most popular books",
+  "Kimin kaç kitabı var?": "How many books does each reader have?",
+  "1950'den eski kitaplar": "Books published before 1950",
+  "Sonuç": "Result",
+  "Hazır komutlar": "Saved commands",
+  "Koyu tema": "Dark theme",
+  "Açık tema": "Light theme"
+};
+    if (lang === 'en') {
+      const translate = value => {
+        const text = value.trim();
+        return Object.hasOwn(labels, text) ? value.replace(text, () => labels[text]) : value;
+      };
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!node.parentElement.closest('script,style,pre,code,textarea,[contenteditable]')) node.data = translate(node.data);
+      }
+      for (const attr of ['aria-label','title','placeholder','data-koyu','data-acik']) {
+        for (const el of document.querySelectorAll('[' + attr + ']')) el.setAttribute(attr, translate(el.getAttribute(attr)));
+      }
+    }
+    const theme = document.querySelector('#tema, button.tema, #theme');
+    if (!theme) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = theme.classList.contains('plain') ? 'plain' : 'language-switch';
+    button.textContent = lang === 'en' ? 'Türkçe' : 'English';
+    button.lang = lang === 'en' ? 'tr' : 'en';
+    button.onclick = () => {
+      const next = button.lang;
+      try { localStorage.setItem(key, next); } catch {}
+      const current = new URL(location.href);
+      current.searchParams.set('lang', next);
+      location.assign(current.href);
+    };
+    theme.before(button);
+  })();
+</script>
+</body>
 </html>

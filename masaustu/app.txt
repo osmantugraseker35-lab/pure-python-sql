@@ -1,2 +1,2 @@
-defter
+Pure Python SQL
 ../dist-sayfa
