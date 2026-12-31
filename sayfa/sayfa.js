@@ -1,0 +1,295 @@
+import { keeper } from './kayitlar.js';
+
+const find = (id) => document.getElementById(id);
+const [editor, results, status, problem] = ['sql', 'sonuc', 'durum', 'hata'].map(find);
+const LAST = 'defter-son';
+
+let worker;
+let waiting = new Map();
+let count = 0;
+/** Veritabanı dosyasının son hâli. */
+let file = null;
+let tables = [];
+let chosen = null;
+
+function make(tag, properties = {}, ...children) {
+  const element = Object.assign(document.createElement(tag), properties);
+  element.append(...children);
+  return element;
+}
+
+// İşçi
+
+function start() {
+  worker = new Worker('isci.js', { type: 'module' });
+  worker.onmessage = ({ data: { id, answer } }) => {
+    waiting.get(id)?.(answer);
+    waiting.delete(id);
+  };
+  worker.onerror = () => {
+    status.textContent = 'Python indirilemedi. Bağlantını kontrol edip sayfayı yenile.';
+    busy(false);
+    find('calistir').disabled = find('plan').disabled = true;
+  };
+}
+
+function ask(kind, ...args) {
+  const id = ++count;
+  return new Promise((resolve) => {
+    waiting.set(id, resolve);
+    worker.postMessage({ id, kind, args });
+  });
+}
+
+/** Tabloları değiştirebilen istekler. Yanıtla birlikte dosyanın yeni hâli gelir. */
+async function change(kind, ...args) {
+  busy(true);
+  const answer = await ask(kind, ...args);
+  busy(false);
+  if (answer.failed) return answer;
+  file = answer.file;
+  tables = answer.tables;
+  if (!tables.some(({ name }) => name === chosen)) chosen = tables[0]?.name ?? null;
+  status.textContent = answer.busy ? 'İşlem açık: COMMIT yazana kadar kaydedilmez, ROLLBACK geri alır.' : '';
+  drawTables();
+  remember();
+  return answer;
+}
+
+function busy(value) {
+  find('calistir').disabled = find('plan').disabled = value;
+  clearTimeout(busy.timer);
+  if (value) busy.timer = setTimeout(() => (find('durdur').hidden = false), 1000);
+  else find('durdur').hidden = true;
+}
+
+function toBase64(bytes) {
+  let text = '';
+  for (let at = 0; at < bytes.length; at += 8192) text += String.fromCharCode(...bytes.subarray(at, at + 8192));
+  return btoa(text);
+}
+
+const fromBase64 = (text) => Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
+
+function remember() {
+  try {
+    localStorage.setItem(LAST, JSON.stringify({ file: toBase64(file), sql: editor.value }));
+  } catch {
+    // Yer yetmezse ya da depolama kapalıysa yalnızca elle kaydedilen durur.
+    localStorage.removeItem?.(LAST);
+  }
+}
+
+// Sol taraf
+
+function drawTables() {
+  find('tablolar').replaceChildren(
+    ...tables.map((table) => {
+      const button = make('button', { type: 'button' }, make('strong', { textContent: table.name }), ` ${table.count.toLocaleString('tr')}${table.more ? '+' : ''} satır`);
+      button.setAttribute('aria-pressed', String(table.name === chosen));
+      button.onclick = () => show(table);
+      const item = make('li', {}, button);
+      if (table.name === chosen) item.append(make('ul', {}, ...table.columns.map(({ name, type, key }) => make('li', {}, name, make('span', { textContent: { INTEGER: 'tam sayı', REAL: 'sayı', TEXT: 'yazı' }[type] + (key ? ', anahtar' : '') })))));
+      return item;
+    }),
+  );
+  if (tables.length === 0) find('tablolar').append(make('li', { textContent: 'Henüz tablo yok. CSV aç ya da “Yeni tablo”ya bas.' }));
+  find('ornekler').hidden = !['yazar', 'kitap', 'odunc'].every((name) => tables.some((table) => table.name === name));
+  drawReady();
+}
+
+async function show(table) {
+  chosen = table.name;
+  drawTables();
+  await run(`SELECT * FROM ${table.sql};`, table.name);
+}
+
+/** Seçili tabloya göre doldurulan komutlar. */
+function drawReady() {
+  const table = tables.find(({ name }) => name === chosen);
+  const ready = [['Yeni tablo', 'CREATE TABLE ogrenci (\n  id INTEGER PRIMARY KEY,\n  ad TEXT NOT NULL,\n  puan REAL\n);']];
+  if (table) {
+    const sample = ({ type }) => (type === 'TEXT' ? "'yazı'" : '0');
+    const key = table.columns.find((column) => column.key) ?? table.columns[0];
+    const rest = table.columns.filter((column) => !column.key);
+    const field = rest.find(({ type }) => type === 'TEXT') ?? rest[0] ?? key;
+    ready.push(
+      ['Listele', `SELECT * FROM ${table.sql}\nORDER BY ${field.sql}\nLIMIT 20;`],
+      ['Ara', field.type === 'TEXT' ? `SELECT * FROM ${table.sql}\nWHERE ${field.sql} LIKE '%a%';` : `SELECT * FROM ${table.sql}\nWHERE ${field.sql} > 0;`],
+      ['Say', `SELECT ${field.sql}, COUNT(*) AS kac_tane\nFROM ${table.sql}\nGROUP BY ${field.sql}\nORDER BY kac_tane DESC;`],
+      ['Satır ekle', `INSERT INTO ${table.sql} (${(rest.length ? rest : [key]).map(({ sql }) => sql).join(', ')})\nVALUES (${(rest.length ? rest : [key]).map(sample).join(', ')});`],
+      ['Değiştir', `UPDATE ${table.sql}\nSET ${field.sql} = ${sample(field)}\nWHERE ${key.sql} = ${key.type === 'TEXT' ? "'yazı'" : '1'};`],
+      ['Sil', `DELETE FROM ${table.sql}\nWHERE ${key.sql} = ${key.type === 'TEXT' ? "'yazı'" : '1'};`],
+    );
+  }
+  find('hazir').replaceChildren(
+    ...ready.map(([text, sql]) => {
+      const button = make('button', { type: 'button', textContent: text });
+      button.onclick = () => write(sql);
+      return button;
+    }),
+  );
+}
+
+function write(sql) {
+  editor.value = sql;
+  problem.textContent = '';
+  editor.focus();
+}
+
+// Sonuçlar
+
+const number = (value) => value.toLocaleString('tr');
+
+function drawResult({ columns, rows, total, numeric, changed, plan }, caption) {
+  if (plan) return make('pre', { textContent: rows.map(([line]) => line).join('\n') });
+  if (columns.length === 0) return make('p', { textContent: changed > 0 ? `${number(changed)} satır değişti.` : 'Yapıldı.' });
+  const head = make('tr', {}, make('th', { scope: 'col', ariaLabel: 'Sıra' }), ...columns.map((name, n) => make('th', { scope: 'col', textContent: name, className: numeric[n] ? 'sayi' : '' })));
+  const body = rows.map((row, at) =>
+    make('tr', {}, make('th', { scope: 'row', textContent: at + 1 }), ...row.map((value, n) => make('td', { textContent: value ?? 'boş', className: value === null ? 'bos' : numeric[n] ? 'sayi' : '' }))),
+  );
+  const table = make('table', {}, make('thead', {}, head), make('tbody', {}, ...body));
+  const text = total === 0 ? 'Uyan satır yok.' : `${number(total)} satır${total > rows.length ? `, ilk ${number(rows.length)} tanesi` : ''}`;
+  const box = make('div', { className: 'tablo', tabIndex: 0 }, table);
+  box.setAttribute('role', 'region');
+  box.setAttribute('aria-label', caption ?? 'Sonuç');
+  return make('div', {}, make('p', { textContent: caption ? `${caption}: ${text}` : text }), total > 0 ? box : '');
+}
+
+async function run(sql, caption) {
+  problem.textContent = '';
+  if (!sql.trim()) {
+    problem.textContent = 'Önce bir komut yaz ya da yukarıdan birini seç.';
+    return;
+  }
+  const { results: found, error, ms } = await change('run', sql);
+  const parts = found.map((result) => drawResult(result, caption));
+  if (error) {
+    const nth = found.length > 0 ? `${found.length + 1}. komutta durdu, öncekiler yapıldı. ` : '';
+    problem.textContent = nth + error.text;
+    if (error.at !== null && !caption) {
+      const end = /[\s,;()]/.exec(sql.slice(error.at + 1));
+      editor.focus();
+      editor.setSelectionRange(error.at, end ? error.at + 1 + end.index : sql.length);
+    }
+  }
+  if (found.some(({ columns, plan, total }) => columns.length > 0 && !plan && total > 0)) {
+    const save = make('button', { type: 'button', textContent: 'Excel için indir (CSV)' });
+    save.onclick = async () => download(`${caption ?? 'sonuc'}.csv`, (await ask('csv-out')).text);
+    parts.push(make('p', { className: 'hazir' }, save, make('span', { textContent: `${number(Math.max(1, Math.round(ms)))} ms sürdü` })));
+  }
+  results.replaceChildren(...parts);
+  // Telefonda sonuç ekranın altında kalıyor.
+  if (!error && navigator.userActivation?.hasBeenActive) results.scrollIntoView({ block: 'nearest' });
+}
+
+function download(name, data) {
+  const link = make('a', { href: URL.createObjectURL(new Blob([data])), download: name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+find('calistir').onclick = () => void run(editor.value);
+find('plan').onclick = () => {
+  const sql = editor.value.trim();
+  void run(/^explain\b/i.test(sql) || !sql ? sql : `EXPLAIN ${sql}`, sql ? 'Plan' : undefined);
+};
+editor.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || find('calistir').disabled) return;
+  event.preventDefault();
+  void run(editor.value);
+});
+for (const button of document.querySelectorAll('[data-sql]')) {
+  button.onclick = () => {
+    write(button.dataset.sql);
+    void run(button.dataset.sql);
+  };
+}
+find('durdur').onclick = async () => {
+  worker.terminate();
+  waiting = new Map();
+  start();
+  status.textContent = 'Durduruldu, defter son hâline dönüyor.';
+  await change('open', file ?? undefined);
+};
+find('dokum').onclick = async () => download('defter.sql', (await ask('dump')).text);
+
+// Dosyalar
+
+async function text(from) {
+  const bytes = await from.arrayBuffer();
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    // Excel'in Türkçe Windows'ta yazdığı CSV
+    return new TextDecoder('windows-1254').decode(bytes);
+  }
+}
+
+async function addCsv(from) {
+  const answer = await change('csv', from.name.replace(/\.\w+$/, ''), await text(from));
+  problem.textContent = answer.failed ?? '';
+  if (!answer.failed) await show(tables.find(({ name }) => name === answer.table));
+}
+
+find('csv').onclick = () => find('csv-dosya').click();
+find('csv-dosya').onchange = ({ target }) => {
+  if (target.files[0]) void addCsv(target.files[0]);
+  target.value = '';
+};
+
+async function open({ file: saved, script, sql }) {
+  results.replaceChildren();
+  const answer = await change('open', saved ? fromBase64(saved) : undefined);
+  if (answer.failed) problem.textContent = answer.failed;
+  editor.value = sql ?? '';
+  if (script) await run(script);
+  else if (tables.length > 0) await show(tables[0]);
+}
+
+const kept = keeper({
+  key: 'defter',
+  extension: '.defter',
+  accept: '.defter,.sql,.csv,.tsv',
+  suggest: 'defter',
+  current: () => ({ file: toBase64(file), sql: editor.value }),
+  work: ({ file: bytes }) => bytes,
+  open,
+  toFile: () => file,
+  fromFile: async (from) => {
+    if (/\.sql$/i.test(from.name)) return { script: await text(from) };
+    const bytes = new Uint8Array(await from.arrayBuffer());
+    const { failed } = await ask('look', bytes);
+    if (failed) throw new Error(failed);
+    return { file: toBase64(bytes) };
+  },
+  aside: (from) => {
+    if (!/\.(csv|tsv)$/i.test(from.name)) return false;
+    void addCsv(from);
+    return true;
+  },
+});
+find('yeni').after(...kept.buttons);
+find('yeni').onclick = () =>
+  kept.leave(async () => {
+    problem.textContent = '';
+    await open({});
+    kept.forget();
+  });
+
+start();
+drawReady();
+let last = null;
+try {
+  last = JSON.parse(localStorage.getItem(LAST));
+} catch {
+  // Depolama kapalı ya da kayıt bozuk, örnekle açılır.
+}
+if (last) await open(last);
+else {
+  await open({ script: await (await fetch('ornek.sql')).text() });
+  results.replaceChildren();
+  editor.value = document.querySelector('[data-sql]').dataset.sql;
+  await run(editor.value);
+}
+kept.forget();

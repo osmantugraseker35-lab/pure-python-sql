@@ -8,3 +8,5 @@ dist/
 *.defter-wal
 *.defter-lock
 tmp/
+node_modules/
+dist-sayfa/

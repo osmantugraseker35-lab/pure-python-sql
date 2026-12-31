@@ -5,10 +5,15 @@
 Tek dosyada çalışan küçük bir SQL veritabanı. Python'la sıfırdan yazıldı: dosya biçimi, B+ ağacı,
 işlem günlüğü, SQL ayrıştırıcı ve sorgu planlayıcı bu depoda. Başka bir pakete ihtiyacı yok.
 
+**[Tarayıcıda dene](https://osmantugraseker35-lab.github.io/defter/)**: kurmadan tablo açar, Excel'den CSV yükler, SQL ile
+sorarsın. Komut yazmayı bilmeyen için hazır düğmeler var. Veritabanın tarayıcıda saklanır, dosya olarak da inip açılır.
+
+![Örnek kitaplıkta geri gelmeyen kitaplar sorulmuş](docs/sayfa.png)
+
 Amaç SQLite'ın yerini almak değil, bir veritabanının içinde ne döndüğünü okunabilir kodla göstermek.
 Yine de sonuçlarının doğruluğu gerçek SQLite'a karşı sınanıyor ve elektrik kesintisine dayanıyor.
 
-*A small single-file SQL database written from scratch in Python with no dependencies: paged B+tree storage,
+*A small single-file SQL database written from scratch in Python with no dependencies, also runs in the browser: paged B+tree storage,
 write-ahead log, cost-based planner. Tested against real SQLite with random queries and against simulated power
 cuts at every disk write.*
 

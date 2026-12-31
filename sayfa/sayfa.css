@@ -1,0 +1,416 @@
+@font-face {
+  font-family: Overpass;
+  src: url(overpass-latin-400-normal.woff2);
+  unicode-range: U+0000-00FF, U+0131, U+2000-206F;
+}
+
+@font-face {
+  font-family: Overpass;
+  src: url(overpass-latin-ext-400-normal.woff2);
+  unicode-range: U+0100-0130, U+0132-02BA, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: Overpass;
+  src: url(overpass-latin-700-normal.woff2);
+  font-weight: 700;
+  unicode-range: U+0000-00FF, U+0131, U+2000-206F;
+}
+
+@font-face {
+  font-family: Overpass;
+  src: url(overpass-latin-ext-700-normal.woff2);
+  font-weight: 700;
+  unicode-range: U+0100-0130, U+0132-02BA, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: 'Overpass Mono';
+  src: url(overpass-mono-latin-400-normal.woff2);
+  unicode-range: U+0000-00FF, U+0131, U+2000-206F;
+}
+
+@font-face {
+  font-family: 'Overpass Mono';
+  src: url(overpass-mono-latin-ext-400-normal.woff2);
+  unicode-range: U+0100-0130, U+0132-02BA, U+1E00-1EFF;
+}
+
+/* Muhasebe defteri: bez kapak, mavi satır çizgisi, sıra numarasının yanında çift kırmızı çizgi. */
+:root {
+  color-scheme: light dark;
+  --kapak: light-dark(#6b1f2e, #42131c);
+  --kapak-yazi: #fbeef0;
+  --kagit: light-dark(#ffffff, #16191d);
+  --murekkep: light-dark(#1a2433, #e4e9f0);
+  --soluk: light-dark(#55617a, #a2adc0);
+  --satir: light-dark(#bcd2e4, #30404f);
+  --cift: light-dark(#cf4b52, #b9535b);
+  --secili: light-dark(#fdf1c7, #3d3718);
+  font: 400 1.0625rem/1.5 Overpass, Verdana, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--kapak);
+  color: var(--kapak-yazi);
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 1.125rem;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid light-dark(#2563b8, #8dbdf5);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+header,
+.cubuk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1.25rem;
+  padding: 1rem 1.25rem 0;
+}
+
+header p {
+  flex: 1 1 20rem;
+}
+
+.cubuk {
+  gap: 0.5rem;
+}
+
+button {
+  min-height: 2.5rem;
+  padding: 0.35rem 0.85rem;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cubuk button:hover {
+  background: var(--kapak-yazi);
+  color: #6b1f2e;
+}
+
+.cubuk :focus-visible,
+nav :focus-visible,
+header :focus-visible {
+  outline-color: #ffd36b;
+}
+
+:is(.sayfa, dialog) button:hover:not(:disabled) {
+  background: var(--secili);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.sayfa .asil,
+dialog .asil {
+  border-color: var(--kapak);
+  background: var(--kapak);
+  color: var(--kapak-yazi);
+  font-weight: 700;
+}
+
+.sayfa .asil:hover:not(:disabled),
+dialog .asil:hover {
+  background: var(--murekkep);
+  color: var(--kagit);
+}
+
+main {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  margin-top: 1rem;
+}
+
+nav {
+  padding: 1.25rem 0 1.25rem 1.25rem;
+}
+
+nav ul {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#tablolar > li {
+  margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+#tablolar button {
+  width: 100%;
+  border: 0;
+  border-radius: 2px 0 0 2px;
+  background: rgb(255 255 255 / 0.12);
+  text-align: start;
+}
+
+#tablolar button:hover {
+  background: rgb(255 255 255 / 0.24);
+}
+
+#tablolar button[aria-pressed='true'] {
+  background: var(--kagit);
+  color: var(--murekkep);
+}
+
+#tablolar ul {
+  margin: 0.35rem 0 0.75rem;
+  padding-inline: 0.85rem;
+}
+
+#tablolar ul li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+
+#tablolar ul span {
+  opacity: 0.85;
+}
+
+.sayfa {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  min-width: 0;
+  min-height: calc(100dvh - 10rem);
+  padding: 1.25rem 1.5rem 3rem;
+  background: var(--kagit);
+  color: var(--murekkep);
+}
+
+#durum:empty,
+#hata:empty {
+  display: none;
+}
+
+#durum {
+  color: var(--soluk);
+}
+
+#hata {
+  margin-top: 0.5rem;
+  color: light-dark(#a51d2a, #ff9a9a);
+  font-weight: 700;
+}
+
+.hazir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.hazir span {
+  color: var(--soluk);
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.35rem 0.75rem;
+  border: 1.5px solid var(--murekkep);
+  border-radius: 2px;
+  background: repeating-linear-gradient(transparent 0 1.7rem, var(--satir) 1.7rem calc(1.7rem + 1px)) 0 0.35rem local, var(--kagit);
+  color: inherit;
+  font: 400 1rem/calc(1.7rem + 1px) 'Overpass Mono', Consolas, monospace;
+  resize: vertical;
+}
+
+#ornekler ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#sonuc {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+#sonuc > * {
+  min-width: 0;
+}
+
+#sonuc pre {
+  margin: 0;
+  overflow-x: auto;
+  font: 400 1rem/1.7 'Overpass Mono', Consolas, monospace;
+}
+
+.tablo {
+  max-height: 34rem;
+  margin-top: 0.5rem;
+  overflow: auto;
+}
+
+table {
+  border-collapse: collapse;
+  font: 400 0.9375rem/1.35 'Overpass Mono', Consolas, monospace;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  background: var(--kagit);
+  box-shadow: inset 0 -2px var(--cift);
+}
+
+:is(th, td) {
+  max-width: 28rem;
+  padding: 0.4rem 0.9rem;
+  border-bottom: 1px solid var(--satir);
+  font-weight: 400;
+  text-align: start;
+  overflow-wrap: break-word;
+}
+
+thead th + th {
+  font-weight: 700;
+}
+
+tr > th:first-child {
+  min-width: 3rem;
+  border-inline-end: 4px double var(--cift);
+  color: var(--soluk);
+  text-align: end;
+}
+
+.sayi {
+  text-align: end;
+}
+
+.bos {
+  color: var(--soluk);
+  font-style: italic;
+}
+
+dialog.kayitlar {
+  width: min(32rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  border: 1.5px solid var(--murekkep);
+  border-radius: 2px;
+  background: var(--kagit);
+  color: var(--murekkep);
+}
+
+.kayitlar :is(h2, p, ul) {
+  margin: 0 0 0.75rem;
+}
+
+.kayitlar ul {
+  max-height: 50dvh;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.kayitlar li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--satir);
+}
+
+.kayitlar li > span {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.kayitlar input {
+  display: block;
+  width: 100%;
+  margin-block: 0.25rem 0.75rem;
+  padding: 0.5rem;
+  border: 1.5px solid var(--murekkep);
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.kayit-dugmeleri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+@media (max-width: 48rem) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  nav {
+    padding: 0.5rem 1.25rem 0.75rem;
+  }
+
+  #tablolar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  #tablolar > li {
+    margin: 0;
+  }
+
+  #tablolar button {
+    border-radius: 2px;
+  }
+
+  #tablolar ul {
+    display: none;
+  }
+
+  .sayfa {
+    padding-inline: 1.25rem;
+  }
+}

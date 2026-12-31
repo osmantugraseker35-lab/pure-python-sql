@@ -1,0 +1,10 @@
+{
+  "name": "defter-sayfa",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource/overpass": "^5.2.6",
+    "@fontsource/overpass-mono": "^5.2.6",
+    "pyodide": "314.0.8"
+  }
+}
