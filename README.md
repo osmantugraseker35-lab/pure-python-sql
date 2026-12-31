@@ -17,6 +17,13 @@ Yine de sonuçlarının doğruluğu gerçek SQLite'a karşı sınanıyor ve elek
 write-ahead log, cost-based planner. Tested against real SQLite with random queries and against simulated power
 cuts at every disk write.*
 
+## VS Code ve Visual Studio
+
+Bir .sql dosyası aç. Her çalıştırmada boş bir veritabanı kurulur. Sonuçlar terminale yazılır. Node.js 24+ ve Python 3.12+ gerekir.
+
+- **VS Code** için [VSIX paketini indir](https://github.com/osmantugraseker35-lab/editor-araclari/releases/latest/download/Editor-Araclari.vsix). Eklentiler menüsünde **Install from VSIX** ile kur. Dosyada sağ tıkla ve **Defter: SQL dosyasını bellekte çalıştır** komutunu seç.
+- **Visual Studio 2022 veya 2026** için [ZIP paketini indir](https://github.com/osmantugraseker35-lab/editor-araclari/releases/latest/download/VisualStudio.zip) ve sabit bir klasöre çıkar. **Araçlar → Harici Araçlar** altında Defter komutunu [kurulum kılavuzundaki](https://github.com/osmantugraseker35-lab/editor-araclari#readme) ayarlarla ekle. Dosyayı kaydedip **Araçlar → Defter** ile çalıştır.
+
 ## Kurulum
 
 Python 3.11 ya da üstü gerekir.
