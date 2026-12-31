@@ -27,6 +27,10 @@ line-length = 120
 select = ["E", "F", "I", "UP", "B"]
 ignore = ["B905"]
 
+[tool.ruff.lint.per-file-ignores]
+# Sözlükte her yazı tek satırda durur.
+"sayfa/ingilizce.py" = ["E501"]
+
 [tool.mypy]
 strict = true
 files = ["src"]
