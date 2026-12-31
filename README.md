@@ -46,7 +46,9 @@ import defter
 
 with defter.connect("library.db") as db:
     db.execute("CREATE TABLE book (id INTEGER PRIMARY KEY, title TEXT NOT NULL, pages INTEGER)")
-    db.executemany("INSERT INTO book (title, pages) VALUES (?, ?)", [("Memed, My Hawk", 436), ("The Disconnected", 724)])
+    db.executemany(
+        "INSERT INTO book (title, pages) VALUES (?, ?)", [("Memed, My Hawk", 436), ("The Disconnected", 724)]
+    )
 
     for title, pages in db.execute("SELECT title, pages FROM book WHERE pages > ?", [500]):
         print(title, pages)
