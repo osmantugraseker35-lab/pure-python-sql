@@ -17,6 +17,10 @@ Yine de sonuçlarının doğruluğu gerçek SQLite'a karşı sınanıyor ve elek
 write-ahead log, cost-based planner. Tested against real SQLite with random queries and against simulated power
 cuts at every disk write.*
 
+## İndir
+
+Windows için [defter.exe](https://github.com/osmantugraseker35-lab/defter/releases/latest/download/defter.exe): indirip çift tıkla, kurulum istemez, internetsiz çalışır. Dosya imzalı olmadığı için Windows ilk açılışta uyarır; "Ek bilgi", sonra "Yine de çalıştır" de. Microsoft Edge WebView2 gerekir, Windows 11'de hazır gelir. Program her açılışta yeni sürüm var mı diye GitHub'a bakar ve kendini günceller.
+
 ## VS Code ve Visual Studio
 
 Bir .sql dosyası aç. Her çalıştırmada boş bir veritabanı kurulur. Sonuçlar terminale yazılır. Node.js 24+ ve Python 3.12+ gerekir.
