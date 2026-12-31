@@ -172,6 +172,10 @@ class Parser:
                 return ast.ColumnDef(name, type_name, primary_key, not_null, unique, default)
 
     def _type(self) -> str:
+        # INT bir sütun adı olarak da kullanılabilir.
+        if self._peek().kind == "name" and self._peek().text.upper() == "INT":
+            self._at += 1
+            return "INTEGER"
         for name in ("INTEGER", "REAL", "TEXT"):
             if self._accept(name):
                 return name

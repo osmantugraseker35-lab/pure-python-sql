@@ -16,3 +16,9 @@ def test_json(capsys):
 def test_csv(capsys):
     assert main(["--bicim", "csv", "-c", """select 'a,"b"' as x, null as y;"""]) == 0
     assert list(csv.reader(io.StringIO(capsys.readouterr().out))) == [["x", "y"], ['a,"b"', ""]]
+
+
+def test_int_alias(capsys):
+    query = "create table t (int int); insert into t values (7); select int from t;"
+    assert main(["--bicim", "json", "-c", query]) == 0
+    assert json.loads(capsys.readouterr().out)[0]["rows"] == [[7]]
