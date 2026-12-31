@@ -15,6 +15,35 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%236b1f2e' d='M2 1h12v14H2z'/%3E%3Cpath stroke='%23fff' d='M5 5.5h7M5 8.5h7M5 11.5h7'/%3E%3C/svg%3E" />
+    <script>
+      // Tema: seçim yoksa sistem ayarı geçerli. Sayfa çizilmeden uygulanır.
+      (() => {
+        const root = document.documentElement, key = 'defter-tema', system = matchMedia('(prefers-color-scheme: dark)');
+        try {
+          const saved = localStorage.getItem(key);
+          if (saved === 'koyu' || saved === 'acik') root.dataset.tema = saved;
+        } catch {}
+        const dark = () => (root.dataset.tema ? root.dataset.tema === 'koyu' : system.matches);
+        addEventListener('DOMContentLoaded', () => {
+          const button = document.getElementById('tema');
+          const write = () => {
+            const [toDark, toLight] = root.lang === 'en' ? ['Dark theme', 'Light theme'] : ['Koyu tema', 'Açık tema'];
+            button.textContent = dark() ? toLight : toDark;
+            if (!root.dataset.tema) return;
+            for (const meta of document.querySelectorAll('meta[name=theme-color]')) meta.content = getComputedStyle(document.body).backgroundColor;
+          };
+          button.onclick = () => {
+            root.dataset.tema = dark() ? 'acik' : 'koyu';
+            try { localStorage.setItem(key, root.dataset.tema); } catch {}
+            write();
+            dispatchEvent(new Event('tema'));
+          };
+          system.addEventListener('change', write);
+          button.hidden = false;
+          write();
+        });
+      })();
+    </script>
     <link rel="stylesheet" href="sayfa.css" />
     <script type="module" src="sayfa.js"></script>
   </head>
@@ -22,7 +51,7 @@
     <header>
       <h1>defter</h1>
       <p>Tablolarını burada tut, istediğini SQL ile sor. Her şey bu sekmede çalışır, yazdıkların bilgisayarından çıkmaz.</p>
-      <a href="https://github.com/osmantugraseker35-lab/defter">Kaynak kodu</a>
+      <a href="https://github.com/osmantugraseker35-lab/defter">Kaynak kodu</a><button type="button" id="tema" hidden></button>
       <details class="editor">
         <summary>VS Code ve Visual Studio’da kullan</summary>
         <p class="editor-info">Bir .sql dosyası aç. Her çalıştırmada boş bir veritabanı kurulur. Sonuçlar terminale yazılır. Node.js 24+ ve Python 3.12+ gerekir.</p>
