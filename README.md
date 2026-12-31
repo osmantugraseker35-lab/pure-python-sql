@@ -161,3 +161,12 @@ uv run ruff check . && uv run mypy
 ```
 
 Lisans: [MIT](LICENSE)
+
+## SQL sonucunu dışa aktarma
+
+`defter okul.db --bicim csv -c "SELECT * FROM ders;" > ders.csv` başlıklı CSV üretir. NULL boş hücreye dönüşür. Birden fazla sorgu ardışık başlıklı tablolar yazar.
+`--bicim json` her sonuç için `columns` ve `rows` içeren bir dizi verir. Aynı adlı sütunlar ve NULL korunur. Bu seçenekler -c ve borudan gelen SQL içindir. Nokta komutları metin yazar.
+
+## Sorumluluk reddi
+
+Yazılım ve belgeler hata içerebilir. Önemli işlemlerden önce sonuçları doğrulayın ve verilerinizi yedekleyin. Hatalı hesaplama, eksik veya yanlış sonuç, veri kaybı, kullanım hatası ya da bu içeriklerin kullanımından doğabilecek diğer zararlar için yürürlükteki hukukun izin verdiği ölçüde hiçbir sorumluluk kabul etmiyorum.

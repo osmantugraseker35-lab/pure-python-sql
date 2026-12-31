@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import io
+import json
 import os
 import sys
 import time
@@ -30,10 +32,11 @@ SQL komutları noktalı virgülle biter. Kabuk komutları:
 
 
 class Shell:
-    def __init__(self, db: Database, write: Callable[[str], object], timing: bool = False):
+    def __init__(self, db: Database, write: Callable[[str], object], timing: bool = False, mode: str = "tablo"):
         self._db = db
         self._write = write
         self._timing = timing
+        self._mode = mode
         self._commands: dict[str, Callable[[str], None]] = {
             ".yardim": lambda _: self._print(HELP),
             ".tablolar": self._tables,
@@ -57,6 +60,19 @@ class Shell:
         started = time.perf_counter()
         results = self._db.script(sql)
         elapsed = (time.perf_counter() - started) * 1000
+        if self._mode != "tablo":
+            tables = [item for item in results if item.columns]
+            if self._mode == "json":
+                data = [{"columns": t.columns, "rows": t.rows} for t in tables]
+                self._print(json.dumps(data, ensure_ascii=False, allow_nan=False))
+            else:
+                for table in tables:
+                    buf = io.StringIO(newline="")
+                    writer = csv.writer(buf)
+                    writer.writerow(table.columns)
+                    writer.writerows(table.rows)
+                    self._write(buf.getvalue())
+            return
         for result in results:
             if result.columns == ["plan"]:
                 for row in result.rows:
@@ -174,17 +190,22 @@ def main(arguments: Iterable[str] | None = None) -> int:
     parser.add_argument("dosya", nargs="?", default=":memory:", help="yoksa oluşturulur, verilmezse bellekte çalışır")
     parser.add_argument("-c", metavar="SQL", dest="sql", help="komutu çalıştırıp çıkar")
     parser.add_argument("--version", action="version", version=f"defter {__version__}")
+    parser.add_argument("--bicim", choices=("tablo", "json", "csv"), default="tablo", help="SQL çıktı biçimi")
     options = parser.parse_args(None if arguments is None else list(arguments))
 
     typing = options.sql is None and sys.stdin.isatty()
+    if typing and options.bicim != "tablo":
+        parser.error("--bicim için -c ya da standart girdiden SQL verin")
     if not typing and sys.platform == "win32":
         # Boruya yazarken Windows'un eski kod sayfası Türkçe harfleri bozuyor.
         for stream in (sys.stdin, sys.stdout, sys.stderr):
             if isinstance(stream, io.TextIOWrapper) and not stream.isatty():
-                stream.reconfigure(encoding="utf-8")
+                stream.reconfigure(
+                    encoding="utf-8", newline="" if stream is sys.stdout and options.bicim == "csv" else None
+                )
     try:
         with connect(options.dosya) as db:
-            shell = Shell(db, sys.stdout.write, timing=typing)
+            shell = Shell(db, sys.stdout.write, timing=typing, mode=options.bicim)
             if typing:
                 if os.name != "nt":
                     import readline  # noqa: F401
