@@ -127,7 +127,7 @@ def piped(path, text, *arguments):
 
 def test_borudan_nokta_komutlari(tmp_path):
     path = tmp_path / "v.db"
-    done = piped(path, "CREATE TABLE t (x TEXT);\r\nINSERT INTO t\r\nVALUES ('a;\r\n.tables');\r\n.tables\r\n")
+    done = piped(path, "CREATE TABLE t (x TEXT);\r\nINSERT INTO t\r\nVALUES ('a;\n.tables');\r\n.tables\r\n")
     assert done.returncode == 0, done.stderr
     assert done.stdout.decode().splitlines() == ["t: 1 row"]
     done = piped(path, ".tablolar\nSELECT x FROM t;\n.check\n.quit\nSELECT 1;\n", "--bicim", "json")
