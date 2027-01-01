@@ -9,7 +9,7 @@ import json
 import os
 import sys
 import time
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from pathlib import Path
 
 from . import __version__
@@ -21,18 +21,19 @@ from .ingilizce import translate
 from .lexer import tokenize
 from .pages import USABLE, Inner
 from .schema import index_sql, table_sql
+from .turkce import TurkishParser
 
 TEXTS = {
     "en": {
         "help": """\
 SQL statements end with a semicolon. Shell commands:
-  .tablolar          list tables and their row counts
-  .sema [table]      print the CREATE statements
-  .agac <name>       summarise the B+ tree of a table or index
-  .kontrol           check the file for consistency
-  .oku <file>        run the SQL in a file
-  .cikis             quit""",
-        "unknown": "There is no command {}, .yardim lists them.",
+  .tables            list tables and their row counts
+  .schema [table]    print the CREATE statements
+  .tree <name>       summarise the B+ tree of a table or index
+  .check             check the file for consistency
+  .read <file>       run the SQL in a file
+  .quit              quit""",
+        "unknown": "There is no command {}, .help lists them.",
         "row": "{} row",
         "rows": "{} rows",
         "changed_one": "{} row changed",
@@ -44,15 +45,15 @@ SQL statements end with a semicolon. Shell commands:
         "leaf": "leaf, ",
         "node": "{}: {}pages: {}, keys: {}, {}% full",
         "checked": "No problems, rows checked: {}.",
-        "welcome": "defter {}, .yardim lists the commands",
+        "welcome": "defter {}, .help lists the commands",
         "stopped": "Interrupted.",
         "description": "A small SQL database.",
         "file": "FILE",
         "file_help": "created if missing, in memory if not given",
         "sql_help": "run the statement and quit",
-        "format_help": "output format of SQL results (tablo is a text table)",
+        "format_help": "output format of SQL results (table is a text table)",
         "lang_help": "language of the messages (en)",
-        "needs_sql": "--bicim needs SQL from -c or standard input",
+        "needs_sql": "--format needs SQL from -c or standard input",
     },
     "tr": {
         "help": """\
@@ -88,6 +89,9 @@ SQL komutları noktalı virgülle biter. Kabuk komutları:
 }
 
 
+QUIT = (".quit", ".cikis")
+
+
 def rows_text(t: dict[str, str], count: int) -> str:
     return t["row" if count == 1 else "rows"].format(count)
 
@@ -108,7 +112,7 @@ def language(arguments: Sequence[str]) -> str:
         name, _, value = argument.partition("=")
         if name in ("--lang", "--dil"):
             return "tr" if (value or next(rest, "")) == "tr" else "en"
-        if argument in ("-c", "--bicim"):
+        if argument in ("-c", "--format", "--bicim"):
             next(rest, None)
     return "en"
 
@@ -124,13 +128,24 @@ class Shell:
         self.lang = lang
         self._t = TEXTS[lang]
         self._commands: dict[str, Callable[[str], None]] = {
-            ".yardim": lambda _: self._print(self._t["help"]),
-            ".tablolar": self._tables,
-            ".sema": self._schema,
-            ".agac": self._tree,
-            ".kontrol": self._check,
-            ".oku": lambda path: self.sql(Path(path).read_text(encoding="utf-8")),
+            ".help": lambda _: self._print(self._t["help"]),
+            ".tables": self._tables,
+            ".schema": self._schema,
+            ".tree": self._tree,
+            ".check": self._check,
+            ".read": lambda path: self.sql(Path(path).read_text(encoding="utf-8")),
         }
+        turkish = {".yardim": ".help", ".tablolar": ".tables", ".sema": ".schema", ".agac": ".tree"}
+        turkish |= {".kontrol": ".check", ".oku": ".read"}
+        self._commands |= {old: self._commands[new] for old, new in turkish.items()}
+
+    def script(self, text: str) -> None:
+        """Borudan ya da ``-c`` ile gelen girdi: SQL ve nokta komutları karışık olabilir."""
+        chunks = list(split(text)) or [""]
+        for chunk in chunks:
+            if chunk.lower() in QUIT:
+                return
+            self.run(chunk)
 
     def run(self, text: str) -> None:
         if not text.startswith("."):
@@ -249,6 +264,21 @@ def is_complete(text: str) -> bool:
     return len(tokens) == 1 or (tokens[-2].kind, tokens[-2].text) == ("op", ";")
 
 
+def split(text: str) -> Iterator[str]:
+    """Nokta komutu tek satırdır. Aradaki SQL bölünmeden kalır, tırnak içindeki nokta komut sayılmaz."""
+    sql = ""
+    for line in text.splitlines(keepends=True):
+        if line.lstrip().startswith(".") and (not sql.strip() or is_complete(sql.strip())):
+            if sql.strip():
+                yield sql
+            sql = ""
+            yield line.strip()
+        else:
+            sql += line
+    if sql.strip():
+        yield sql
+
+
 def interactive(shell: Shell, lines: Callable[[str], str] = input) -> None:
     buffer = ""
     while True:
@@ -262,7 +292,7 @@ def interactive(shell: Shell, lines: Callable[[str], str] = input) -> None:
             buffer = ""
             continue
         text = buffer.strip()
-        if text.lower() == ".cikis":
+        if text.lower() in QUIT:
             return
         if not text or not is_complete(text):
             buffer = buffer + "\n" if text else ""
@@ -279,13 +309,21 @@ def interactive(shell: Shell, lines: Callable[[str], str] = input) -> None:
 def main(arguments: Iterable[str] | None = None) -> int:
     given = sys.argv[1:] if arguments is None else list(arguments)
     t = TEXTS[language(given)]
-    parser = argparse.ArgumentParser(prog="defter", description=t["description"])
+    lang = language(given)
+    maker = TurkishParser if lang == "tr" else argparse.ArgumentParser
+    parser = maker(prog="defter", description=t["description"])
     parser.add_argument("dosya", metavar=t["file"], nargs="?", default=":memory:", help=t["file_help"])
     parser.add_argument("-c", metavar="SQL", dest="sql", help=t["sql_help"])
     parser.add_argument("--version", action="version", version=f"defter {__version__}")
-    parser.add_argument("--bicim", choices=("tablo", "json", "csv"), default="tablo", help=t["format_help"])
+    # Yardımda seçilen dilin adı görünür, öteki de çalışır.
+    name, other, table = ("--bicim", "--format", "tablo") if lang == "tr" else ("--format", "--bicim", "table")
+    formats = ("table", "tablo", "json", "csv")
+    shown = f"{{{table},json,csv}}"
+    parser.add_argument(name, dest="bicim", choices=formats, default="tablo", metavar=shown, help=t["format_help"])
+    parser.add_argument(other, dest="bicim", choices=formats, help=argparse.SUPPRESS)
     parser.add_argument("--lang", "--dil", choices=tuple(TEXTS), default="en", help=t["lang_help"])
     options = parser.parse_args(given)
+    options.bicim = options.bicim.replace("table", "tablo")
 
     typing = options.sql is None and sys.stdin.isatty()
     if typing and options.bicim != "tablo":
@@ -306,7 +344,7 @@ def main(arguments: Iterable[str] | None = None) -> int:
                 print(TEXTS[options.lang]["welcome"].format(__version__))
                 interactive(shell)
             else:
-                shell.run(options.sql if options.sql is not None else sys.stdin.read())
+                shell.script(options.sql if options.sql is not None else sys.stdin.read())
     except (DefterError, OSError) as error:
         print(said(error, options.lang), file=sys.stderr)
         return 1

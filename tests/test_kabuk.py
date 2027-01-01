@@ -117,3 +117,58 @@ def test_dil(tmp_path, capsys):
         with pytest.raises(SystemExit):
             main(["--help", "--lang", lang])
         assert word in capsys.readouterr().out
+
+
+def piped(path, text, *arguments):
+    return subprocess.run(
+        [sys.executable, "-m", "defter", str(path), *arguments], input=text.encode(), capture_output=True
+    )
+
+
+def test_borudan_nokta_komutlari(tmp_path):
+    path = tmp_path / "v.db"
+    done = piped(path, "CREATE TABLE t (x TEXT);\r\nINSERT INTO t\r\nVALUES ('a;\r\n.tables');\r\n.tables\r\n")
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.decode().splitlines() == ["t: 1 row"]
+    done = piped(path, ".tablolar\nSELECT x FROM t;\n.check\n.quit\nSELECT 1;\n", "--bicim", "json")
+    assert done.stdout.decode().splitlines() == [
+        "t: 1 row",
+        '[{"columns": ["x"], "rows": [["a;\\n.tables"]]}]',
+        "No problems, rows checked: 1.",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("english", "turkish"),
+    [(".tables", ".tablolar"), (".schema t", ".sema t"), (".tree t", ".agac t"), (".check", ".kontrol")],
+)
+def test_ingilizce_komut_adlari(session, english, turkish):
+    session("CREATE TABLE t (x INTEGER)")
+    assert session(english) == session(turkish)
+
+
+def test_yardim_adlari(capsys):
+    assert main(["-c", ".help"]) == 0
+    english = capsys.readouterr().out
+    assert ".tables" in english and ".tablolar" not in english
+    assert main(["-c", ".yardim", "--lang", "tr"]) == 0
+    assert ".tablolar" in capsys.readouterr().out
+    assert main(["--format", "table", "-c", "SELECT 1 AS x"]) == 0
+    with pytest.raises(SystemExit):
+        main(["--help"])
+    assert "--format" in (shown := capsys.readouterr().out) and "--bicim" not in shown
+
+
+def test_turkce_argparse(capsys):
+    for arguments, words in (
+        (["--help"], ["kullanım: defter", "argümanlar:", "seçenekler:", "--bicim"]),
+        (["-c"], ["kullanım: defter", "defter: hata: -c: bir değer bekliyor"]),
+        (["--yok"], ["defter: hata: tanınmayan argümanlar: --yok"]),
+        (["--bicim", "x"], ["defter: hata: --bicim: geçersiz seçim: 'x'"]),
+    ):
+        with pytest.raises(SystemExit):
+            main(["--lang", "tr", *arguments])
+        printed = capsys.readouterr()
+        text = printed.out + printed.err
+        assert all(word in text for word in words), text
+        assert "usage:" not in text and "error:" not in text and "options:" not in text

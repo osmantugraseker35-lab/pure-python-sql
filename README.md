@@ -123,7 +123,7 @@ Most of the tests are not hand-written examples:
 
 - **Comparison with SQLite.** Random schemas, data and queries are generated and given to both; the results must be equal. Each run tries 7,200 queries and 6,000 modifying statements ([test_sqlite_karsilastirma.py](tests/test_sqlite_karsilastirma.py)).
 - **Power cuts.** A fake disk is cut at every write point in turn. A random part of the writes not yet `fsync`ed is lost, some are left half done at 512 bytes, and it is cut once more during recovery. Every time the file must be either before or after the last transaction ([test_cokme.py](tests/test_cokme.py)).
-- **Integrity check.** The `.kontrol` command and the tests verify that every page is referenced from exactly one place, that the trees are ordered and balanced, and that the indexes agree with the table ([check.py](src/defter/check.py)).
+- **Integrity check.** The `.check` command and the tests verify that every page is referenced from exactly one place, that the trees are ordered and balanced, and that the indexes agree with the table ([check.py](src/defter/check.py)).
 
 Writing these tests turned up three real bugs: pages had no checksum, `ROUND(1.15, 1)` rounded the wrong way, and sequential inserts left the leaves half empty.
 
@@ -165,7 +165,7 @@ License: [MIT](LICENSE)
 
 ## Exporting SQL results
 
-`defter school.db --bicim csv -c "SELECT * FROM lesson;" > lesson.csv` produces CSV with a header. NULL becomes an empty cell. Several queries write consecutive tables with headers. `--bicim json` gives an array with `columns` and `rows` for each result. Columns with the same name and NULL are preserved. These options are for `-c` and piped SQL. Dot commands write text. Messages are in English; `--lang tr` switches to Turkish.
+`defter school.db --format csv -c "SELECT * FROM lesson;" > lesson.csv` produces CSV with a header. NULL becomes an empty cell. Several queries write consecutive tables with headers. `--format json` gives an array with `columns` and `rows` for each result. Columns with the same name and NULL are preserved. These options are for `-c` and piped SQL. Dot commands write text and work in piped input too: `.help`, `.tables`, `.schema`, `.tree`, `.check`, `.read`, `.quit`. The Turkish names (`--bicim`, `.tablolar` and the rest) still work. Messages are in English; `--lang tr` switches to Turkish.
 
 ## Disclaimer
 
@@ -355,7 +355,7 @@ Lisans: [MIT](LICENSE)
 ## SQL sonucunu dışa aktarma
 
 `defter okul.db --bicim csv -c "SELECT * FROM ders;" > ders.csv` başlıklı CSV üretir. NULL boş hücreye dönüşür. Birden fazla sorgu ardışık başlıklı tablolar yazar.
-`--bicim json` her sonuç için `columns` ve `rows` içeren bir dizi verir. Aynı adlı sütunlar ve NULL korunur. Bu seçenekler -c ve borudan gelen SQL içindir. Nokta komutları metin yazar. İletiler İngilizcedir, `--lang tr` Türkçe yazar.
+`--bicim json` her sonuç için `columns` ve `rows` içeren bir dizi verir. Aynı adlı sütunlar ve NULL korunur. Bu seçenekler -c ve borudan gelen SQL içindir. Nokta komutları metin yazar, borudan gelen girdide de çalışır; İngilizce adları da var (`.help`, `.tables`, `.schema`, `.tree`, `.check`, `.read`, `.quit`, `--format`). İletiler İngilizcedir, `--lang tr` Türkçe yazar.
 
 ## Sorumluluk reddi
 
