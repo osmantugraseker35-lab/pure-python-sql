@@ -16,7 +16,7 @@ In the browser demo you create tables without installing anything, load a CSV fr
 
 The aim is not to replace SQLite but to show in readable code what goes on inside a database. Even so, its results are tested against real SQLite and it survives power cuts.
 
-The interface opens in English; the button next to the theme button switches to Turkish. The library and command line report errors in Turkish; the page translates them.
+The interface opens in English; the button next to the theme button switches to Turkish. The command line writes in English; add `--lang tr` for Turkish. The Python library raises errors in Turkish; the page and the command line translate them.
 
 ## Download
 
@@ -66,7 +66,7 @@ defter library.db -c "SELECT * FROM book"
 defter library.db < backup.sql
 ```
 
-Errors point at the place (the message is in Turkish: "there is no column named yazar"):
+Errors point at the place. The library message is in Turkish ("there is no column named yazar"):
 
 ```
 yazar adında sütun yok.
@@ -165,7 +165,7 @@ License: [MIT](LICENSE)
 
 ## Exporting SQL results
 
-`defter school.db --bicim csv -c "SELECT * FROM lesson;" > lesson.csv` produces CSV with a header. NULL becomes an empty cell. Several queries write consecutive tables with headers. `--bicim json` gives an array with `columns` and `rows` for each result. Columns with the same name and NULL are preserved. These options are for `-c` and piped SQL. Dot commands write text.
+`defter school.db --bicim csv -c "SELECT * FROM lesson;" > lesson.csv` produces CSV with a header. NULL becomes an empty cell. Several queries write consecutive tables with headers. `--bicim json` gives an array with `columns` and `rows` for each result. Columns with the same name and NULL are preserved. These options are for `-c` and piped SQL. Dot commands write text. Messages are in English; `--lang tr` switches to Turkish.
 
 ## Disclaimer
 
@@ -355,7 +355,7 @@ Lisans: [MIT](LICENSE)
 ## SQL sonucunu dışa aktarma
 
 `defter okul.db --bicim csv -c "SELECT * FROM ders;" > ders.csv` başlıklı CSV üretir. NULL boş hücreye dönüşür. Birden fazla sorgu ardışık başlıklı tablolar yazar.
-`--bicim json` her sonuç için `columns` ve `rows` içeren bir dizi verir. Aynı adlı sütunlar ve NULL korunur. Bu seçenekler -c ve borudan gelen SQL içindir. Nokta komutları metin yazar.
+`--bicim json` her sonuç için `columns` ve `rows` içeren bir dizi verir. Aynı adlı sütunlar ve NULL korunur. Bu seçenekler -c ve borudan gelen SQL içindir. Nokta komutları metin yazar. İletiler İngilizcedir, `--lang tr` Türkçe yazar.
 
 ## Sorumluluk reddi
 

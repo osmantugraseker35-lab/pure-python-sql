@@ -20,7 +20,7 @@ CREATE INDEX kitap_sira ON kitap ("order", ad);
 @pytest.fixture
 def session():
     out = io.StringIO()
-    shell = Shell(defter.connect(), out.write)
+    shell = Shell(defter.connect(), out.write, lang="tr")
 
     def run(text):
         out.seek(0)
@@ -94,9 +94,26 @@ def test_etkilesimli_kabuk_hatadan_sonra_surer(capsys):
 def test_komut_satiri(tmp_path, capsys):
     path = str(tmp_path / "v.db")
     assert main([path, "-c", "CREATE TABLE t (x TEXT); INSERT INTO t VALUES ('ş')"]) == 0
-    assert main([path, "-c", "SELECT * FROM yok"]) == 1
+    assert main([path, "--lang", "tr", "-c", "SELECT * FROM yok"]) == 1
     assert "yok adında tablo yok." in capsys.readouterr().err
     piped = subprocess.run(
         [sys.executable, "-m", "defter", path], input=b"SELECT x FROM t;", capture_output=True, check=True
     )
     assert piped.stdout.decode().split() == ["x", "-", "ş"]
+
+
+def test_dil(tmp_path, capsys):
+    path = str(tmp_path / "v.db")
+    assert main([path, "-c", "CREATE TABLE t (x INTEGER); INSERT INTO t VALUES (1)"]) == 0
+    assert main([path, "-c", ".tablolar"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["t: 1 row"]
+    assert main([path, "-c", ".kontrol", "--lang=tr"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["Sorun yok, 1 satır denetlendi."]
+    assert main([path, "-c", "SELECT * FROM yok"]) == 1
+    assert capsys.readouterr().err.splitlines()[:2] == ["There is no table named yok.", "  SELECT * FROM yok"]
+    assert main([path, "-c", ".yok", "--dil", "tr"]) == 1
+    assert "diye bir komut yok" in capsys.readouterr().err
+    for lang, word in (("en", "statement"), ("tr", "çalıştırıp")):
+        with pytest.raises(SystemExit):
+            main(["--help", "--lang", lang])
+        assert word in capsys.readouterr().out

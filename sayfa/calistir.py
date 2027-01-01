@@ -7,10 +7,9 @@ import re
 import time
 from itertools import islice
 
-from ingilizce import translate
-
 from defter import Database, DefterError, Result, SqlError
 from defter.files import Memory
+from defter.ingilizce import translate
 from defter.parser import parse
 from defter.schema import index_sql, literal, quote, table_sql
 

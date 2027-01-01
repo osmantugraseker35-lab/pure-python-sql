@@ -1,13 +1,11 @@
 """Motora yeni bir hata yazısı eklenip sayfadaki İngilizcesi unutulursa yakalar."""
 
 import ast
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "sayfa"))
+from defter.ingilizce import ENGLISH, translate
 
-from ingilizce import ENGLISH, translate  # noqa: E402
+ROOT = Path(__file__).resolve().parent.parent
 
 ERRORS = {"SqlError", "DefterError", "ConstraintError", "CorruptError", "LockedError"}
 

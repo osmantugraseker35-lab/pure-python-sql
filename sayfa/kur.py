@@ -19,6 +19,7 @@ for name in (
     "sayfa.js",
     "metin.js",
     "kayitlar.js",
+    "gecis.js",
     "isci.js",
     "calistir.py",
     "ornek.sql",
@@ -34,5 +35,4 @@ for font, weight in FONTS:
 with zipfile.ZipFile(TARGET / "defter.zip", "w", zipfile.ZIP_DEFLATED) as archive:
     for path in sorted(PACKAGE.glob("*.py")):
         archive.write(path, path.relative_to(PACKAGE.parent).as_posix())
-    archive.write(HERE / "ingilizce.py", "ingilizce.py")
 print(TARGET)

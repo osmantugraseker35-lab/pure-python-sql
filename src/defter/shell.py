@@ -17,28 +17,114 @@ from .btree import BTree
 from .codec import Value
 from .engine import Database, Result, connect
 from .errors import DefterError, SqlError
+from .ingilizce import translate
 from .lexer import tokenize
 from .pages import USABLE, Inner
 from .schema import index_sql, table_sql
 
-HELP = """\
+TEXTS = {
+    "en": {
+        "help": """\
+SQL statements end with a semicolon. Shell commands:
+  .tablolar          list tables and their row counts
+  .sema [table]      print the CREATE statements
+  .agac <name>       summarise the B+ tree of a table or index
+  .kontrol           check the file for consistency
+  .oku <file>        run the SQL in a file
+  .cikis             quit""",
+        "unknown": "There is no command {}, .yardim lists them.",
+        "row": "{} row",
+        "rows": "{} rows",
+        "changed_one": "{} row changed",
+        "changed": "{} rows changed",
+        "no_tree": "There is no table or index named {}.",
+        "empty": "(empty)",
+        "root": "root",
+        "level": "level {}",
+        "leaf": "leaf, ",
+        "node": "{}: {}pages: {}, keys: {}, {}% full",
+        "checked": "No problems, rows checked: {}.",
+        "welcome": "defter {}, .yardim lists the commands",
+        "stopped": "Interrupted.",
+        "description": "A small SQL database.",
+        "file": "FILE",
+        "file_help": "created if missing, in memory if not given",
+        "sql_help": "run the statement and quit",
+        "format_help": "output format of SQL results (tablo is a text table)",
+        "lang_help": "language of the messages (en)",
+        "needs_sql": "--bicim needs SQL from -c or standard input",
+    },
+    "tr": {
+        "help": """\
 SQL komutları noktalı virgülle biter. Kabuk komutları:
   .tablolar          tabloları ve satır sayılarını yazar
   .sema [tablo]      CREATE komutlarını yazar
   .agac <ad>         tablonun ya da indeksin B+ ağacını özetler
   .kontrol           dosyanın tutarlılığını denetler
   .oku <dosya>       dosyadaki SQL'i çalıştırır
-  .cikis             çıkar"""
+  .cikis             çıkar""",
+        "unknown": "{} diye bir komut yok, .yardim listeyi gösterir.",
+        "row": "{} satır",
+        "rows": "{} satır",
+        "changed_one": "{} satır değişti",
+        "changed": "{} satır değişti",
+        "no_tree": "{} için tablo ya da indeks yok.",
+        "empty": "Boş ad",
+        "root": "kök",
+        "level": "{}. kat",
+        "leaf": "yaprak, ",
+        "node": "{}: {}{} sayfa, {} anahtar, %{} dolu",
+        "checked": "Sorun yok, {} satır denetlendi.",
+        "welcome": "defter {}, .yardim komutları listeler",
+        "stopped": "Durduruldu.",
+        "description": "Küçük bir SQL veritabanı.",
+        "file": "DOSYA",
+        "file_help": "yoksa oluşturulur, verilmezse bellekte çalışır",
+        "sql_help": "komutu çalıştırıp çıkar",
+        "format_help": "SQL çıktı biçimi",
+        "lang_help": "yazıların dili (en)",
+        "needs_sql": "--bicim için -c ya da standart girdiden SQL verin",
+    },
+}
+
+
+def rows_text(t: dict[str, str], count: int) -> str:
+    return t["row" if count == 1 else "rows"].format(count)
+
+
+def said(error: Exception, lang: str) -> str:
+    """Motor Türkçe konuşur, İngilizce istenince sözlükten geçer."""
+    if lang == "tr" or not isinstance(error, DefterError):
+        return str(error)
+    if isinstance(error, SqlError):
+        return str(SqlError(translate(error.message), error.sql, error.position))
+    return translate(str(error))
+
+
+def language(arguments: Sequence[str]) -> str:
+    """Yardım da seçilen dilde olsun diye ayrıştırmadan önce bakılır."""
+    rest = iter(arguments)
+    for argument in rest:
+        name, _, value = argument.partition("=")
+        if name in ("--lang", "--dil"):
+            return "tr" if (value or next(rest, "")) == "tr" else "en"
+        if argument in ("-c", "--bicim"):
+            next(rest, None)
+    return "en"
 
 
 class Shell:
-    def __init__(self, db: Database, write: Callable[[str], object], timing: bool = False, mode: str = "tablo"):
+    def __init__(
+        self, db: Database, write: Callable[[str], object], timing: bool = False, mode: str = "tablo", lang: str = "en"
+    ):
         self._db = db
         self._write = write
         self._timing = timing
         self._mode = mode
+        self.lang = lang
+        self._t = TEXTS[lang]
         self._commands: dict[str, Callable[[str], None]] = {
-            ".yardim": lambda _: self._print(HELP),
+            ".yardim": lambda _: self._print(self._t["help"]),
             ".tablolar": self._tables,
             ".sema": self._schema,
             ".agac": self._tree,
@@ -53,7 +139,7 @@ class Shell:
         name, _, argument = text.partition(" ")
         command = self._commands.get(name.lower())
         if command is None:
-            raise DefterError(f"{name} diye bir komut yok, .yardim listeyi gösterir.")
+            raise DefterError(self._t["unknown"].format(name))
         command(argument.strip())
 
     def sql(self, sql: str) -> None:
@@ -81,8 +167,12 @@ class Shell:
                 self._print(format_table(result))
         if self._timing:
             last = results[-1] if results else Result()
-            count = f"{len(last.rows)} satır" if last.columns else f"{last.changed} satır değişti"
-            self._print(f"({count}, {elapsed:.1f} ms)".replace(".", ","))
+            changed = self._t["changed_one" if last.changed == 1 else "changed"].format(last.changed)
+            count = rows_text(self._t, len(last.rows)) if last.columns else changed
+            took = f"{elapsed:.1f}"
+            if self.lang == "tr":
+                took = took.replace(".", ",")
+            self._print(f"({count}, {took} ms)")
 
     def _print(self, text: str) -> None:
         self._write(text + "\n")
@@ -90,7 +180,7 @@ class Shell:
     def _tables(self, _: str) -> None:
         for table in self._db.catalog.tables.values():
             count = sum(1 for _ in table.tree.scan())
-            self._print(f"{table.name}: {count} satır")
+            self._print(f"{table.name}: {rows_text(self._t, count)}")
 
     def _schema(self, name: str) -> None:
         tables = [self._db.catalog.table(name)] if name else self._db.catalog.tables.values()
@@ -104,23 +194,24 @@ class Shell:
         catalog = self._db.catalog
         found = catalog.tables.get(name.lower()) or catalog.indexes.get(name.lower())
         if found is None:
-            raise DefterError(f"{name or 'Boş ad'} için tablo ya da indeks yok.")
-        self._print(describe_tree(found.tree))
+            raise DefterError(self._t["no_tree"].format(name or self._t["empty"]))
+        self._print(describe_tree(found.tree, self.lang))
 
     def _check(self, _: str) -> None:
-        self._print(f"Sorun yok, {self._db.check()} satır denetlendi.")
+        self._print(self._t["checked"].format(self._db.check()))
 
 
-def describe_tree(tree: BTree) -> str:
+def describe_tree(tree: BTree, lang: str = "en") -> str:
+    t = TEXTS[lang]
     lines: list[str] = []
     level = [tree.root]
     while level:
         nodes = [tree.node(number) for number in level]
         keys = sum(len(node.keys) for node in nodes)
         fill = 100 * sum(node.size for node in nodes) // (USABLE * len(nodes))
-        name = "kök" if not lines else f"{len(lines) + 1}. kat"
-        kind = "yaprak, " if not isinstance(nodes[0], Inner) else ""
-        lines.append(f"{name}: {kind}{len(nodes)} sayfa, {keys} anahtar, %{fill} dolu")
+        name = t["root"] if not lines else t["level"].format(len(lines) + 1)
+        kind = t["leaf"] if not isinstance(nodes[0], Inner) else ""
+        lines.append(t["node"].format(name, kind, len(nodes), keys, fill))
         level = [child for node in nodes if isinstance(node, Inner) for child in node.children]
     return "\n".join(lines)
 
@@ -180,22 +271,25 @@ def interactive(shell: Shell, lines: Callable[[str], str] = input) -> None:
         try:
             shell.run(text)
         except (DefterError, OSError) as error:
-            print(error)
+            print(said(error, shell.lang))
         except KeyboardInterrupt:
-            print("Durduruldu.")
+            print(TEXTS[shell.lang]["stopped"])
 
 
 def main(arguments: Iterable[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="defter", description="Küçük bir SQL veritabanı.")
-    parser.add_argument("dosya", nargs="?", default=":memory:", help="yoksa oluşturulur, verilmezse bellekte çalışır")
-    parser.add_argument("-c", metavar="SQL", dest="sql", help="komutu çalıştırıp çıkar")
+    given = sys.argv[1:] if arguments is None else list(arguments)
+    t = TEXTS[language(given)]
+    parser = argparse.ArgumentParser(prog="defter", description=t["description"])
+    parser.add_argument("dosya", metavar=t["file"], nargs="?", default=":memory:", help=t["file_help"])
+    parser.add_argument("-c", metavar="SQL", dest="sql", help=t["sql_help"])
     parser.add_argument("--version", action="version", version=f"defter {__version__}")
-    parser.add_argument("--bicim", choices=("tablo", "json", "csv"), default="tablo", help="SQL çıktı biçimi")
-    options = parser.parse_args(None if arguments is None else list(arguments))
+    parser.add_argument("--bicim", choices=("tablo", "json", "csv"), default="tablo", help=t["format_help"])
+    parser.add_argument("--lang", "--dil", choices=tuple(TEXTS), default="en", help=t["lang_help"])
+    options = parser.parse_args(given)
 
     typing = options.sql is None and sys.stdin.isatty()
     if typing and options.bicim != "tablo":
-        parser.error("--bicim için -c ya da standart girdiden SQL verin")
+        parser.error(t["needs_sql"])
     if not typing and sys.platform == "win32":
         # Boruya yazarken Windows'un eski kod sayfası Türkçe harfleri bozuyor.
         for stream in (sys.stdin, sys.stdout, sys.stderr):
@@ -205,15 +299,15 @@ def main(arguments: Iterable[str] | None = None) -> int:
                 )
     try:
         with connect(options.dosya) as db:
-            shell = Shell(db, sys.stdout.write, timing=typing, mode=options.bicim)
+            shell = Shell(db, sys.stdout.write, timing=typing, mode=options.bicim, lang=options.lang)
             if typing:
                 if os.name != "nt":
                     import readline  # noqa: F401
-                print(f"defter {__version__}, .yardim komutları listeler")
+                print(TEXTS[options.lang]["welcome"].format(__version__))
                 interactive(shell)
             else:
                 shell.run(options.sql if options.sql is not None else sys.stdin.read())
     except (DefterError, OSError) as error:
-        print(error, file=sys.stderr)
+        print(said(error, options.lang), file=sys.stderr)
         return 1
     return 0

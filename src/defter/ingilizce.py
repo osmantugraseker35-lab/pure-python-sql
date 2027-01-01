@@ -1,4 +1,4 @@
-"""Sayfada gösterilen motor hatalarının İngilizcesi. Komut satırı ve kütüphane Türkçe kalır.
+"""Motor hatalarının İngilizcesi, sayfa ve komut satırı için. Kütüphane Türkçe kalır.
 
 Anahtar motordaki yazıdır, ``{}`` yerleri değişen parçalardır. Parçalar da sözlükten geçer.
 """
@@ -93,7 +93,7 @@ ENGLISH = {
 _WORDS = {"{} bekleniyordu, {}.": (0, 1), "{} adında {} yok.": (1,)}
 
 
-def _pattern(template: str) -> re.Pattern:
+def _pattern(template: str) -> re.Pattern[str]:
     return re.compile("(.+?)".join(map(re.escape, template.split("{}"))), re.DOTALL)
 
 

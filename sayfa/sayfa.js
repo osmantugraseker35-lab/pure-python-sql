@@ -1,3 +1,4 @@
+import { pack, reads, unpack, untouched } from './gecis.js';
 import { keeper } from './kayitlar.js';
 
 const find = (id) => document.getElementById(id);
@@ -19,10 +20,11 @@ const QUERIES = {
     'SELECT title, year FROM books\nWHERE year < 1950\nORDER BY year;',
   ],
 };
-// El sürülmemiş örnek yeni dilde baştan açılır, ötesi olduğu gibi kalır.
 addEventListener('dil', () => {
-  if (file && toBase64(file) === localStorage.getItem(SAMPLE)) localStorage.removeItem(LAST);
-  else remember();
+  const pristine = Boolean(file) && toBase64(file) === localStorage.getItem(SAMPLE);
+  if (untouched(pristine, editor.value, Object.values(QUERIES).flat())) return localStorage.removeItem(LAST);
+  remember();
+  if (ran) pack(sessionStorage, ran);
 });
 
 let worker;
@@ -32,6 +34,8 @@ let count = 0;
 let file = null;
 let tables = [];
 let chosen = null;
+/** Ekrandaki sonucu veren komut ve yanıtı. */
+let ran = null;
 
 function make(tag, properties = {}, ...children) {
   const element = Object.assign(document.createElement(tag), properties);
@@ -189,7 +193,13 @@ async function run(sql, caption) {
     problem.textContent = t('Önce bir komut yaz ya da yukarıdan birini seç.');
     return;
   }
-  const { results: found, error, ms } = await change('run', sql);
+  const answer = await change('run', sql);
+  ran = { sql, caption, answer: { results: answer.results, error: answer.error, ms: answer.ms } };
+  draw(ran, true);
+}
+
+/** `live` değilse yanıt saklanandan çizilir: motor o sorguyu çalıştırmadığı için CSV verilemez. */
+function draw({ sql, caption, answer: { results: found, error, ms } }, live) {
   const parts = found.map((result) => drawResult(result, caption));
   if (error) {
     const nth = found.length > 0 ? `${t('{0}. komutta durdu, öncekiler yapıldı.', found.length + 1)} ` : '';
@@ -200,7 +210,7 @@ async function run(sql, caption) {
       editor.setSelectionRange(error.at, end ? error.at + 1 + end.index : sql.length);
     }
   }
-  if (found.some(({ columns, plan, total }) => columns.length > 0 && !plan && total > 0)) {
+  if (live && found.some(({ columns, plan, total }) => columns.length > 0 && !plan && total > 0)) {
     const save = make('button', { type: 'button', textContent: t('Excel için indir (CSV)') });
     save.onclick = async () => download(`${caption ?? t('sonuc')}.csv`, (await ask('csv-out')).text);
     parts.push(make('p', { className: 'hazir' }, save, make('span', { textContent: t('{0} ms sürdü', number(Math.max(1, Math.round(ms)))) })));
@@ -267,6 +277,7 @@ find('csv-dosya').onchange = ({ target }) => {
 
 async function open({ file: saved, script, sql }) {
   results.replaceChildren();
+  ran = null;
   const answer = await change('open', saved ? fromBase64(saved) : undefined);
   if (answer.failed) problem.textContent = answer.failed;
   editor.value = sql ?? '';
@@ -306,6 +317,7 @@ find('yeni').onclick = () =>
 
 start();
 drawReady();
+const carried = unpack(sessionStorage);
 let last = null;
 try {
   last = JSON.parse(localStorage.getItem(LAST));
@@ -323,5 +335,11 @@ else {
   }
   editor.value = document.querySelector('[data-sql]').dataset.sql;
   await run(editor.value);
+}
+if (carried) {
+  const sql = editor.value;
+  if (reads(carried.sql)) await run(carried.sql, carried.caption);
+  else draw((ran = carried), false);
+  editor.value = sql;
 }
 kept.forget();
